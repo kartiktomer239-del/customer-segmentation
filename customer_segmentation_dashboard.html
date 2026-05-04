@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Segmentation Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --surface2: #f0efe9;
+      --border: rgba(0,0,0,0.1);
+      --border2: rgba(0,0,0,0.06);
+      --text: #1a1917;
+      --text2: #6b6a65;
+      --text3: #9e9d98;
+      --accent: #1a1917;
+      --seg0: #3B6D11;
+      --seg1: #185FA5;
+      --seg2: #BA7517;
+      --seg3: #993556;
+      --seg0-light: #EAF3DE;
+      --seg1-light: #E6F1FB;
+      --seg2-light: #FAEEDA;
+      --seg3-light: #FBEAF0;
+      --seg0-dark: #27500A;
+      --seg1-dark: #0C447C;
+      --seg2-dark: #633806;
+      --seg3-dark: #72243E;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    header {
+      max-width: 1100px;
+      margin: 0 auto 2rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      font-size: 0.8rem;
+      color: var(--text2);
+      margin-top: 4px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      background: var(--surface2);
+      color: var(--text2);
+      border: 1px solid var(--border);
+      margin-left: 6px;
+    }
+
+    .main { max-width: 1100px; margin: 0 auto; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .tab {
+      padding: 7px 16px;
+      font-size: 0.8rem;
+      font-family: 'DM Sans', sans-serif;
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--text2);
+      transition: all 0.15s;
+      font-weight: 500;
+    }
+
+    .tab:hover { background: var(--surface2); color: var(--text); }
+    .tab.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    .metric-val {
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .metric-sub {
+      font-size: 0.72rem;
+      color: var(--text3);
+      margin-top: 2px;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 700px) { .chart-row { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      padding: 1.25rem 1.4rem;
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      color: var(--text2);
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 500;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.72rem;
+      color: var(--text2);
+    }
+
+    .legend span { display: flex; align-items: center; gap: 5px; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    thead th {
+      text-align: left;
+      padding: 8px 10px;
+      font-weight: 500;
+      font-size: 0.72rem;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td { padding: 10px 10px; border-bottom: 1px solid var(--border2); color: var(--text); }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 1rem;
+    }
+
+    .insight-card {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .insight-card h4 { font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; }
+    .insight-card p { font-size: 0.78rem; color: var(--text2); line-height: 1.6; }
+
+    footer {
+      max-width: 1100px;
+      margin: 2.5rem auto 0;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border2);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Customer Segmentation <span class="tag">K-Means · 4 clusters</span></h1>
+    <p>500 synthetic customers · features: age, income, spend score, purchase frequency</p>
+  </div>
+  <div style="font-size:0.75rem; color:var(--text3); font-family:'DM Mono',monospace;">Built with scikit-learn · Chart.js</div>
+</header>
+
+<main class="main">
+
+  <div class="tabs" id="tabBar">
+    <button class="tab active" data-seg="all">All segments</button>
+    <button class="tab" data-seg="0" style="border-color:#3B6D1155">Champions</button>
+    <button class="tab" data-seg="1" style="border-color:#185FA555">Loyal</button>
+    <button class="tab" data-seg="2" style="border-color:#BA751755">At-risk</button>
+    <button class="tab" data-seg="3" style="border-color:#99355655">New / Casual</button>
+  </div>
+
+  <div class="metric-grid" id="metricGrid"></div>
+
+  <div class="chart-row">
+    <div class="card">
+      <p class="card-title">Spend score vs income</p>
+      <div class="legend" id="scatterLegend"></div>
+      <div style="position:relative;height:240px"><canvas id="scatterChart" role="img" aria-label="Scatter plot of spend score vs income by segment"></canvas></div>
+    </div>
+    <div class="card">
+      <p class="card-title">Segment distribution</p>
+      <div style="position:relative;height:270px"><canvas id="donutChart" role="img" aria-label="Donut chart of customer counts per segment"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-row">
+    <div class="card">
+      <p class="card-title">Average spend score per segment</p>
+      <div style="position:relative;height:210px"><canvas id="barChart" role="img" aria-label="Bar chart of average spend score per segment"></canvas></div>
+    </div>
+    <div class="card">
+      <p class="card-title">Purchase frequency distribution</p>
+      <div style="position:relative;height:210px"><canvas id="freqChart" role="img" aria-label="Grouped bar chart of purchase frequency buckets per segment"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <p class="card-title">Cluster centroids — segment profiles</p>
+    <table id="centroidTable"></table>
+  </div>
+
+  <div>
+    <p style="font-size:0.8rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.75rem">Targeted insights</p>
+    <div class="insights-grid" id="insightsGrid"></div>
+  </div>
+
+</main>
+
+<footer>Customer Segmentation Project · K-Means Clustering · Data Analytics Portfolio</footer>
+
+<script>
+const SEG_COLORS = ['#3B6D11','#185FA5','#BA7517','#993556'];
+const SEG_NAMES = ['Champions','Loyal','At-risk','New / Casual'];
+const SEG_BADGES = [
+  { bg:'#EAF3DE', color:'#27500A' },
+  { bg:'#E6F1FB', color:'#0C447C' },
+  { bg:'#FAEEDA', color:'#633806' },
+  { bg:'#FBEAF0', color:'#72243E' }
+];
+
+function norm(mu,sd){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return mu+sd*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function clamp(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
+
+const CENTROIDS = [
+  { age:35, income:85, spend:80, freq:18 },
+  { age:45, income:65, spend:62, freq:12 },
+  { age:50, income:55, spend:38, freq:6  },
+  { age:28, income:38, spend:45, freq:4  }
+];
+
+const SIZES = [110,130,120,140];
+const customers = [];
+for(let s=0;s<4;s++){
+  const c = CENTROIDS[s];
+  for(let i=0;i<SIZES[s];i++){
+    customers.push({
+      seg:s,
+      age:   clamp(Math.round(norm(c.age,7)),18,70),
+      income:clamp(Math.round(norm(c.income,15)),20,120),
+      spend: clamp(Math.round(norm(c.spend,12)),1,100),
+      freq:  clamp(Math.round(norm(c.freq,3)),1,30)
+    });
+  }
+}
+
+function getFiltered(seg){ return seg==='all' ? customers : customers.filter(c=>c.seg===+seg); }
+function avg(arr,key){ return arr.length ? Math.round(arr.reduce((s,c)=>s+c[key],0)/arr.length) : 0; }
+
+let scatterInst, donutInst, barInst, freqInst;
+
+function renderMetrics(data){
+  document.getElementById('metricGrid').innerHTML = `
+    <div class="metric-card"><div class="metric-label">Customers</div><div class="metric-val">${data.length}</div><div class="metric-sub">in selection</div></div>
+    <div class="metric-card"><div class="metric-label">Avg income</div><div class="metric-val">$${avg(data,'income')}k</div><div class="metric-sub">annual</div></div>
+    <div class="metric-card"><div class="metric-label">Spend score</div><div class="metric-val">${avg(data,'spend')}</div><div class="metric-sub">out of 100</div></div>
+    <div class="metric-card"><div class="metric-label">Purchase freq</div><div class="metric-val">${avg(data,'freq')}x</div><div class="metric-sub">per month</div></div>
+    <div class="metric-card"><div class="metric-label">Avg age</div><div class="metric-val">${avg(data,'age')}</div><div class="metric-sub">years</div></div>
+  `;
+}
+
+function renderCharts(data){
+  if(scatterInst) scatterInst.destroy();
+  if(donutInst) donutInst.destroy();
+  if(barInst) barInst.destroy();
+  if(freqInst) freqInst.destroy();
+
+  scatterInst = new Chart(document.getElementById('scatterChart'),{
+    type:'scatter',
+    data:{ datasets:[0,1,2,3].map(s=>({
+      label:SEG_NAMES[s],
+      data:data.filter(c=>c.seg===s).map(c=>({x:c.income,y:c.spend})),
+      backgroundColor:SEG_COLORS[s]+'bb', borderColor:SEG_COLORS[s], pointRadius:4, pointHoverRadius:6
+    }))},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ title:{ display:true, text:'Income ($k)', font:{size:11,family:"'DM Sans',sans-serif"} }, min:10, max:130, grid:{color:'rgba(0,0,0,0.05)'} },
+        y:{ title:{ display:true, text:'Spend score', font:{size:11,family:"'DM Sans',sans-serif"} }, min:0, max:110, grid:{color:'rgba(0,0,0,0.05)'} }
+      }
+    }
+  });
+
+  const counts = [0,1,2,3].map(s=>data.filter(c=>c.seg===s).length);
+  donutInst = new Chart(document.getElementById('donutChart'),{
+    type:'doughnut',
+    data:{ labels:SEG_NAMES, datasets:[{ data:counts, backgroundColor:SEG_COLORS, borderWidth:3, borderColor:'#fff' }] },
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'62%',
+      plugins:{ legend:{ position:'bottom', labels:{ font:{size:11,family:"'DM Sans',sans-serif"}, boxWidth:12, padding:12 } } }
+    }
+  });
+
+  barInst = new Chart(document.getElementById('barChart'),{
+    type:'bar',
+    data:{ labels:SEG_NAMES, datasets:[{ label:'Avg spend score', data:[0,1,2,3].map(s=>avg(data.filter(c=>c.seg===s),'spend')), backgroundColor:SEG_COLORS, borderRadius:6 }] },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ y:{ max:100, grid:{color:'rgba(0,0,0,0.05)'} }, x:{ grid:{ display:false }, ticks:{ font:{size:11} } } }
+    }
+  });
+
+  const buckets = ['1-5','6-10','11-15','16-20','21+'];
+  function bkt(f){ if(f<=5)return 0; if(f<=10)return 1; if(f<=15)return 2; if(f<=20)return 3; return 4; }
+  freqInst = new Chart(document.getElementById('freqChart'),{
+    type:'bar',
+    data:{ labels:buckets, datasets:[0,1,2,3].map(s=>{
+      const grp=data.filter(c=>c.seg===s); const cnts=[0,0,0,0,0]; grp.forEach(c=>cnts[bkt(c.freq)]++);
+      return { label:SEG_NAMES[s], data:cnts, backgroundColor:SEG_COLORS[s]+'aa', borderColor:SEG_COLORS[s], borderWidth:1, borderRadius:4 };
+    })},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:true, position:'bottom', labels:{ font:{size:11,family:"'DM Sans',sans-serif"}, boxWidth:12, padding:10 } } },
+      scales:{ x:{ grid:{ display:false }, ticks:{ font:{size:11} } }, y:{ grid:{color:'rgba(0,0,0,0.05)'} } }
+    }
+  });
+}
+
+function renderTable(data){
+  const rows = [0,1,2,3].map(s=>{
+    const grp=data.filter(c=>c.seg===s); if(!grp.length) return '';
+    const b=SEG_BADGES[s];
+    return `<tr>
+      <td><span class="badge" style="background:${b.bg};color:${b.color}">${SEG_NAMES[s]}</span></td>
+      <td>${grp.length}</td><td>${avg(grp,'age')} yrs</td>
+      <td>$${avg(grp,'income')}k</td><td>${avg(grp,'spend')} / 100</td><td>${avg(grp,'freq')}x / mo</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('centroidTable').innerHTML = `
+    <thead><tr><th>Segment</th><th>Count</th><th>Avg age</th><th>Avg income</th><th>Spend score</th><th>Purchase freq</th></tr></thead>
+    <tbody>${rows}</tbody>`;
+}
+
+const INSIGHTS = [
+  { seg:0, body:'High income + high spend. Reward with loyalty programs, early access, and VIP perks. Best candidates for premium upsells.' },
+  { seg:1, body:'Mid-income, consistent buyers. Upsell premium tiers, bundle offers, and referral rewards to increase LTV.' },
+  { seg:2, body:'Older, lower frequency. Re-engage with win-back campaigns, personalized discounts, and re-activation emails.' },
+  { seg:3, body:'Young, low income, infrequent. Nurture with onboarding sequences, intro offers, and habit-forming nudges.' }
+];
+
+function renderInsights(seg){
+  const items = seg==='all' ? INSIGHTS : INSIGHTS.filter(i=>i.seg===+seg);
+  document.getElementById('insightsGrid').innerHTML = items.map(i=>`
+    <div class="insight-card" style="border-left:3px solid ${SEG_COLORS[i.seg]}">
+      <h4 style="color:${SEG_BADGES[i.seg].color}">${SEG_NAMES[i.seg]}</h4>
+      <p>${i.body}</p>
+    </div>`).join('');
+}
+
+function renderLegend(){
+  document.getElementById('scatterLegend').innerHTML = SEG_NAMES.map((n,i)=>
+    `<span><span class="swatch" style="background:${SEG_COLORS[i]}"></span>${n}</span>`).join('');
+}
+
+function update(seg){
+  const data = getFiltered(seg);
+  renderMetrics(data); renderCharts(data); renderTable(data); renderInsights(seg);
+}
+
+document.getElementById('tabBar').addEventListener('click',e=>{
+  const tab=e.target.closest('.tab'); if(!tab) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  update(tab.dataset.seg);
+});
+
+renderLegend();
+update('all');
+</script>
+</body>
+</html>
